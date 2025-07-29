@@ -1,0 +1,36 @@
+name: Stage app release
+
+on:
+  push:
+    branches:
+      - main
+    tags-ignore:
+      - '**'
+
+jobs:
+  release:
+    name: Release the app
+    permissions: write-all
+    runs-on: ubuntu-latest
+    steps:
+      - name: Clone the repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Create a tag
+        run: |
+          # configure Github git user
+          git config --local user.name github-actions
+          git config --local user.email github-actions@github.com
+          # Get the latest tag that matches the pattern
+          latest_tag=$(git describe --tags --match "v[0-9]*.[0-9]*.[0-9]*-staging" --abbrev=0)
+          # Extract the current year, week, and patch number
+          IFS='.' read -r major minor patch <<< "${latest_tag}"
+          # Increment the patch number
+          new_patch=$((patch + 1))
+          # Create the new tag
+          new_tag="${major}.${minor}.${new_patch}-staging"
+          # Tag the new version
+          git tag -a "${new_tag}" -m "Bump to ${new_tag}"
+          # Push the new tag to the remote repository
+          git push origin --tags
